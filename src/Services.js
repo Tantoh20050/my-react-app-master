@@ -1,16 +1,31 @@
 import React, { useState } from 'react';
-import { FiMessageSquare, FiShoppingCart, FiDollarSign, FiSend, FiPlus, FiTrash2 } from 'react-icons/fi';
+import { 
+  FiMessageSquare, 
+  FiShoppingCart, 
+  FiDollarSign, 
+  FiSend, 
+  FiPlus, 
+  FiTrash2,
+  FiCheck,
+  FiX
+} from 'react-icons/fi';
 
-const Services = () => {
+// Currency formatter for Cameroon XAF
+const formatXAF = (usdAmount) => {
+  const xafAmount = Math.round(usdAmount * 600); // 1 USD ≈ 600 XAF
+  return `XAF ${xafAmount.toLocaleString('en-CM')}`;
+};
+
+const Services = ({ addToCart = () => {}, cart = [] }) => {
   const [selectedCategory, setSelectedCategory] = useState('laptops');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [customProduct, setCustomProduct] = useState('');
   const [customPrice, setCustomPrice] = useState('');
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [message, setMessage] = useState('');
-  const [conversation, setConversation] = useState([]);
-  const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
+  const [addedItems, setAddedItems] = useState({});
+  const [showSuccess, setShowSuccess] = useState(null);
 
   const products = {
     laptops: [
@@ -24,7 +39,7 @@ const Services = () => {
         id: 2, 
         name: 'MacBook Pro 14"', 
         price: 1999.99,
-        image: 'https://images.unsplash.com/photo-1633354931133-700e745d5f1f'
+        image: 'https://thesweetsetup.com/wp-content/uploads/2021/11/M1-Pro-MacBook-Pro-9.jpg'
       },
       { 
         id: 3, 
@@ -38,19 +53,19 @@ const Services = () => {
         id: 4, 
         name: 'Dell XPS Desktop', 
         price: 1299.99,
-        image: 'https://images.unsplash.com/photo-1593640408182-31c228ca3566'
+        image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQktJUbWyb5o6UdOmMyN4UH2OKClCZg6dYTHg&s'
       },
       { 
         id: 5, 
         name: 'iMac 24"', 
         price: 1499.99,
-        image: 'https://images.unsplash.com/photo-1611186871348-b1ce696e52c9'
+        image: 'https://cdn.mos.cms.futurecdn.net/LBjdeVmH2C7KYspZBFH2hU.jpg'
       },
       { 
         id: 6, 
         name: 'HP Omen 30L', 
         price: 1799.99,
-        image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSqH3mJIpz2vF93BrwyTjGCaswEzBLac8Ra-Qph_dyUplXPwUDreVLJqjcuRDR3M6Q8gds&usqp=CAU'
+        image: 'https://pisces.bbystatic.com/image2/BestBuy_US/images/products/6402/6402514_rd.jpg;maxHeight=640;maxWidth=250?format=webp'
       }
     ],
     accessories: [
@@ -58,7 +73,7 @@ const Services = () => {
         id: 7, 
         name: 'Wireless Keyboard', 
         price: 79.99,
-        image: 'https://images.unsplash.com/photo-1558040456-fbf8ee9a6e47'
+        image: 'https://zebronics.com/cdn/shop/products/ZEB-K5000MW-pic1.jpg?v=1648026336'
       },
       { 
         id: 8, 
@@ -68,21 +83,406 @@ const Services = () => {
       },
       { 
         id: 9, 
-        name: '4K Monitor', 
+        name: 'Headset', 
         price: 399.99,
-        image: 'https://images.unsplash.com/photo-1547036967-23d11aacaee0'
+        image: 'https://resource.logitechg.com/w_692,c_lpad,ar_4:3,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/gaming/en/products/g433/g433-gallery-black-1.png?v=1'
       }
-    ],
-    custom: []
+    ]
   };
+
+  const currentProducts = products[selectedCategory] || [];
+
+  const handleAddToCart = (product) => {
+    const cartItem = {
+      id: product.id || Date.now(),
+      name: product.name || 'Custom Product',
+      price: typeof product.price === 'number' ? product.price : 0,
+      quantity: 1,
+      image: product.image || 'https://via.placeholder.com/150',
+      addedAt: new Date().toISOString()
+    };
+    addToCart(cartItem);
+    setAddedItems(prev => ({ ...prev, [cartItem.id]: true }));
+    setShowSuccess(cartItem.id);
+    setTimeout(() => setShowSuccess(null), 2000);
+  };
+
+  const CustomOrderForm = () => {
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [errors, setErrors] = useState({});
+
+    const validateForm = () => {
+      const newErrors = {};
+      if (!customProduct.trim()) newErrors.product = 'Product description is required';
+      if (!customPrice) newErrors.price = 'Budget is required';
+      else if (isNaN(customPrice)) newErrors.price = 'Must be a valid number';
+      else if (parseFloat(customPrice) <= 0) newErrors.price = 'Must be greater than 0';
+      
+      setErrors(newErrors);
+      return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      if (!validateForm()) return;
+      
+      setIsSubmitting(true);
+      
+      try {
+        const customItem = {
+          id: Date.now(),
+          name: customProduct,
+          price: parseFloat(customPrice),
+          quantity: 1,
+          image: 'https://via.placeholder.com/150',
+          addedAt: new Date().toISOString(),
+          isCustom: true,
+          notes: message
+        };
+        
+        handleAddToCart(customItem);
+        setCustomProduct('');
+        setCustomPrice('');
+        setMessage('');
+        setShowCustomForm(false);
+      } catch (error) {
+        console.error('Error adding custom order:', error);
+      } finally {
+        setIsSubmitting(false);
+      }
+    };
+
+    const handlePriceChange = (e) => {
+      const value = e.target.value;
+      if (value === '' || /^\d*\.?\d*$/.test(value)) {
+        setCustomPrice(value);
+        if (errors.price) setErrors(prev => ({ ...prev, price: '' }));
+      }
+    };
+
+    return (
+      <div style={{
+        position: 'fixed',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        backgroundColor: 'white',
+        padding: '20px',
+        borderRadius: '8px',
+        boxShadow: '0 5px 20px rgba(0,0,0,0.2)',
+        zIndex: 1001,
+        width: '90%',
+        maxWidth: '400px'
+      }}>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '20px'
+        }}>
+          <h3 style={{ margin: 0 }}>Custom Order</h3>
+          <button 
+            onClick={() => {
+              setShowCustomForm(false);
+              setErrors({});
+            }}
+            style={{
+              backgroundColor: 'transparent',
+              border: 'none',
+              color: '#666',
+              cursor: 'pointer',
+              fontSize: '1.2rem'
+            }}
+          >
+            <FiX />
+          </button>
+        </div>
+        
+        <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{
+              display: 'block',
+              marginBottom: '5px',
+              fontWeight: '500'
+            }}>
+              Product Description *
+            </label>
+            <input
+              type="text"
+              value={customProduct}
+              onChange={(e) => {
+                setCustomProduct(e.target.value);
+                if (errors.product) setErrors(prev => ({ ...prev, product: '' }));
+              }}
+              placeholder="e.g., Gaming PC with 32GB RAM"
+              style={{
+                width: '100%',
+                padding: '10px',
+                border: `1px solid ${errors.product ? '#f44336' : '#ddd'}`,
+                borderRadius: '4px',
+                fontSize: '1rem'
+              }}
+            />
+            {errors.product && (
+              <p style={{ color: '#f44336', fontSize: '0.8rem', margin: '5px 0 0' }}>
+                {errors.product}
+              </p>
+            )}
+          </div>
+          
+          <div style={{ marginBottom: '20px' }}>
+            <label style={{
+              display: 'block',
+              marginBottom: '5px',
+              fontWeight: '500'
+            }}>
+              Your Budget (USD) *
+            </label>
+            <input
+              type="text"
+              value={customPrice}
+              onChange={handlePriceChange}
+              placeholder="e.g., 1200.50"
+              style={{
+                width: '100%',
+                padding: '10px',
+                border: `1px solid ${errors.price ? '#f44336' : '#ddd'}`,
+                borderRadius: '4px',
+                fontSize: '1rem'
+              }}
+            />
+            {errors.price && (
+              <p style={{ color: '#f44336', fontSize: '0.8rem', margin: '5px 0 0' }}>
+                {errors.price}
+              </p>
+            )}
+            <p style={{ fontSize: '0.85rem', color: '#666', margin: '5px 0 0' }}>
+              Approximate XAF: {customPrice ? formatXAF(parseFloat(customPrice)) : '--'}
+            </p>
+          </div>
+          
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{
+              display: 'block',
+              marginBottom: '5px',
+              fontWeight: '500'
+            }}>
+              Additional Notes (Optional)
+            </label>
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Special requirements, preferred brands, etc."
+              style={{
+                width: '100%',
+                padding: '10px',
+                border: '1px solid #ddd',
+                borderRadius: '4px',
+                fontSize: '1rem',
+                minHeight: '80px'
+              }}
+            />
+          </div>
+          
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            style={{
+              width: '100%',
+              padding: '12px',
+              backgroundColor: isSubmitting ? '#aaa' : '#0066ff',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              fontSize: '1rem',
+              fontWeight: '500',
+              transition: 'all 0.3s ease',
+              ':hover': {
+                backgroundColor: isSubmitting ? '#aaa' : '#0052cc'
+              }
+            }}
+          >
+            {isSubmitting ? 'Adding...' : 'Add to Cart'}
+          </button>
+        </form>
+      </div>
+    );
+  };
+
+  const CartDisplay = () => (
+    <div style={{
+      position: 'fixed',
+      right: '20px',
+      top: '80px',
+      backgroundColor: 'white',
+      border: '1px solid #ddd',
+      borderRadius: '8px',
+      padding: '20px',
+      zIndex: 1000,
+      boxShadow: '0 5px 20px rgba(0,0,0,0.1)',
+      width: '300px',
+      maxHeight: '80vh',
+      overflowY: 'auto'
+    }}>
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '15px'
+      }}>
+        <h3 style={{ color: '#0066ff' }}>Your Cart</h3>
+        <button 
+          onClick={() => setShowCart(false)}
+          style={{
+            backgroundColor: 'transparent',
+            border: 'none',
+            color: '#666',
+            cursor: 'pointer',
+            fontSize: '1.2rem'
+          }}
+        >
+          ×
+        </button>
+      </div>
+      
+      {cart.length === 0 ? (
+        <p style={{ color: '#666', textAlign: 'center' }}>Your cart is empty</p>
+      ) : (
+        <>
+          <ul style={{ listStyle: 'none', padding: 0, marginBottom: '20px' }}>
+            {cart.map((item, idx) => {
+              const price = typeof item.price === 'number' ? item.price : 0;
+              const quantity = typeof item.quantity === 'number' ? item.quantity : 1;
+              
+              return (
+                <li 
+                  key={`${item.id}-${idx}`}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '10px 0',
+                    borderBottom: '1px solid #eee'
+                  }}
+                >
+                  <div style={{ flex: 1 }}>
+                    <p style={{ margin: 0, fontWeight: '500' }}>{item.name || 'Unnamed Product'}</p>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <p style={{
+                        margin: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        color: '#0066ff',
+                        fontSize: '0.9rem'
+                      }}>
+                        {formatXAF(price)}
+                      </p>
+                      <p style={{ margin: 0 }}>Qty: {quantity}</p>
+                    </div>
+                    {item.isCustom && (
+                      <p style={{ 
+                        margin: '5px 0 0',
+                        fontSize: '0.8rem',
+                        color: '#666',
+                        fontStyle: 'italic'
+                      }}>
+                        (Custom Order)
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => {
+                      const newCart = cart.filter((_, i) => i !== idx);
+                      addToCart(newCart);
+                    }}
+                    style={{
+                      backgroundColor: 'transparent',
+                      border: 'none',
+                      color: '#f44336',
+                      cursor: 'pointer',
+                      fontSize: '1rem',
+                      padding: '5px',
+                      marginLeft: '10px'
+                    }}
+                  >
+                    <FiTrash2 />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: '10px',
+            paddingTop: '10px',
+            borderTop: '1px solid #ddd'
+          }}>
+            <p style={{ fontWeight: 'bold', margin: 0 }}>Total:</p>
+            <p style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px',
+              fontWeight: 'bold',
+              color: '#0066ff',
+              margin: 0
+            }}>
+              {formatXAF(cart.reduce((sum, item) => {
+                const price = typeof item.price === 'number' ? item.price : 0;
+                const quantity = typeof item.quantity === 'number' ? item.quantity : 1;
+                return sum + (price * quantity);
+              }, 0))}
+            </p>
+          </div>
+          <button 
+            style={{
+              width: '100%',
+              padding: '12px',
+              backgroundColor: '#4caf50',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              marginTop: '15px',
+              transition: 'all 0.3s ease',
+              ':hover': {
+                backgroundColor: '#3d8b40'
+              }
+            }}
+          >
+            Proceed to Checkout
+          </button>
+        </>
+      )}
+    </div>
+  );
 
   return (
     <div style={{
       fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
       maxWidth: '1200px',
       margin: '0 auto',
-      padding: '20px'
+      padding: '20px',
+      position: 'relative'
     }}>
+      {showCustomForm && (
+        <>
+          <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0,0,0,0.5)',
+            zIndex: 1000
+          }} />
+          <CustomOrderForm />
+        </>
+      )}
+      
       <h2 style={{
         color: '#0066ff',
         textAlign: 'center',
@@ -106,10 +506,7 @@ const Services = () => {
             border: 'none',
             borderRadius: '4px',
             cursor: 'pointer',
-            transition: 'all 0.3s ease',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px'
+            transition: 'all 0.3s ease'
           }}
         >
           Laptops
@@ -123,10 +520,7 @@ const Services = () => {
             border: 'none',
             borderRadius: '4px',
             cursor: 'pointer',
-            transition: 'all 0.3s ease',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px'
+            transition: 'all 0.3s ease'
           }}
         >
           Desktops
@@ -140,10 +534,7 @@ const Services = () => {
             border: 'none',
             borderRadius: '4px',
             cursor: 'pointer',
-            transition: 'all 0.3s ease',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px'
+            transition: 'all 0.3s ease'
           }}
         >
           Accessories
@@ -196,7 +587,7 @@ const Services = () => {
             justifyContent: 'center',
             fontSize: '0.8rem'
           }}>
-            {cart.length}
+            {cart.reduce((sum, item) => sum + (item.quantity || 0), 0)}
           </span>
         </button>
       </div>
@@ -207,7 +598,7 @@ const Services = () => {
         gap: '20px',
         marginBottom: '30px'
       }}>
-        {products[selectedCategory].map(product => (
+        {currentProducts.map(product => (
           <div key={product.id} style={{
             border: '1px solid #ddd',
             borderRadius: '8px',
@@ -228,6 +619,10 @@ const Services = () => {
                 borderRadius: '4px',
                 marginBottom: '15px'
               }} 
+              onError={(e) => {
+                e.target.onerror = null; 
+                e.target.src = 'https://via.placeholder.com/150';
+              }}
             />
             <h3 style={{ marginBottom: '10px', fontSize: '1.2rem' }}>{product.name}</h3>
             <p style={{
@@ -238,7 +633,7 @@ const Services = () => {
               fontWeight: 'bold',
               color: '#0066ff'
             }}>
-              <FiDollarSign /> {product.price.toFixed(2)}
+              {formatXAF(product.price)}
             </p>
             <div style={{ display: 'flex', gap: '10px' }}>
               <button 
@@ -259,413 +654,32 @@ const Services = () => {
                 Details
               </button>
               <button 
-                onClick={() => setCart([...cart, product])}
+                onClick={() => handleAddToCart(product)}
                 style={{
                   padding: '8px 15px',
-                  backgroundColor: '#0066ff',
+                  backgroundColor: addedItems[product.id] ? '#4CAF50' : '#0066ff',
                   color: 'white',
                   border: 'none',
                   borderRadius: '4px',
-                  cursor: 'pointer',
+                  cursor: addedItems[product.id] ? 'default' : 'pointer',
                   transition: 'all 0.3s ease',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '5px',
                   ':hover': {
-                    backgroundColor: '#0052cc'
+                    backgroundColor: addedItems[product.id] ? '#4CAF50' : '#0052cc'
                   }
                 }}
               >
-                <FiShoppingCart /> Add to Cart
+                {addedItems[product.id] ? <FiCheck /> : <FiShoppingCart />}
+                {addedItems[product.id] ? 'Added' : 'Add to Cart'}
               </button>
             </div>
           </div>
         ))}
       </div>
 
-      {showCustomForm && (
-        <div style={{
-          margin: '30px 0',
-          padding: '20px',
-          border: '1px solid #ddd',
-          borderRadius: '8px',
-          backgroundColor: '#f9f9f9'
-        }}>
-          <h3 style={{ marginBottom: '15px', color: '#4caf50' }}>Custom Order</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '20px' }}>
-            <input
-              type="text"
-              placeholder="Product Name"
-              value={customProduct}
-              onChange={e => setCustomProduct(e.target.value)}
-              style={{
-                padding: '10px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '1rem'
-              }}
-            />
-            <input
-              type="number"
-              placeholder="Price"
-              value={customPrice}
-              onChange={e => setCustomPrice(e.target.value)}
-              style={{
-                padding: '10px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '1rem'
-              }}
-            />
-          </div>
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button
-              onClick={() => {
-                if (customProduct && customPrice) {
-                  const newProduct = {
-                    id: Date.now(),
-                    name: customProduct,
-                    price: parseFloat(customPrice),
-                    image: 'https://via.placeholder.com/150'
-                  };
-                  products.custom.push(newProduct);
-                  setSelectedCategory('custom');
-                  setShowCustomForm(false);
-                  setCustomProduct('');
-                  setCustomPrice('');
-                }
-              }}
-              style={{
-                padding: '10px 20px',
-                backgroundColor: '#4caf50',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                ':hover': {
-                  backgroundColor: '#3d8b40'
-                }
-              }}
-            >
-              Add Custom Product
-            </button>
-            <button 
-              onClick={() => setShowCustomForm(false)}
-              style={{
-                padding: '10px 20px',
-                backgroundColor: '#f44336',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                ':hover': {
-                  backgroundColor: '#d32f2f'
-                }
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {selectedProduct && (
-        <div style={{
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          backgroundColor: 'white',
-          padding: '30px',
-          borderRadius: '8px',
-          boxShadow: '0 5px 30px rgba(0,0,0,0.2)',
-          zIndex: 1000,
-          maxWidth: '500px',
-          width: '90%'
-        }}>
-          <div style={{ display: 'flex', gap: '20px', marginBottom: '20px' }}>
-            <img 
-              src={selectedProduct.image} 
-              alt={selectedProduct.name} 
-              style={{ 
-                width: '200px', 
-                height: '150px', 
-                objectFit: 'cover',
-                borderRadius: '4px'
-              }} 
-            />
-            <div>
-              <h3 style={{ marginBottom: '10px', fontSize: '1.5rem' }}>{selectedProduct.name}</h3>
-              <p style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                marginBottom: '15px',
-                fontWeight: 'bold',
-                fontSize: '1.2rem',
-                color: '#0066ff'
-              }}>
-                <FiDollarSign /> {selectedProduct.price.toFixed(2)}
-              </p>
-            </div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-            <button 
-              onClick={() => setCart([...cart, selectedProduct])}
-              style={{
-                padding: '10px 20px',
-                backgroundColor: '#0066ff',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                ':hover': {
-                  backgroundColor: '#0052cc'
-                }
-              }}
-            >
-              <FiShoppingCart /> Add to Cart
-            </button>
-            <button 
-              onClick={() => setSelectedProduct(null)}
-              style={{
-                padding: '10px 20px',
-                backgroundColor: '#f44336',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                ':hover': {
-                  backgroundColor: '#d32f2f'
-                }
-              }}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div style={{
-        margin: '40px 0',
-        padding: '20px',
-        border: '1px solid #ddd',
-        borderRadius: '8px',
-        backgroundColor: '#f9f9f9'
-      }}>
-        <h3 style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-          marginBottom: '20px',
-          color: '#0066ff'
-        }}>
-          <FiMessageSquare /> Chat with us
-        </h3>
-        <div style={{
-          border: '1px solid #ddd',
-          borderRadius: '4px',
-          padding: '15px',
-          minHeight: '150px',
-          marginBottom: '15px',
-          backgroundColor: 'white',
-          overflowY: 'auto',
-          maxHeight: '200px'
-        }}>
-          {conversation.length === 0 ? (
-            <p style={{ color: '#666', textAlign: 'center' }}>No messages yet. Start the conversation!</p>
-          ) : (
-            conversation.map((msg, idx) => (
-              <div 
-                key={idx}
-                style={{
-                  marginBottom: '10px',
-                  padding: '8px 12px',
-                  backgroundColor: msg.startsWith('You:') ? '#e3f2fd' : '#f5f5f5',
-                  borderRadius: '4px',
-                  wordBreak: 'break-word'
-                }}
-              >
-                {msg}
-              </div>
-            ))
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <input
-            type="text"
-            placeholder="Type your message..."
-            value={message}
-            onChange={e => setMessage(e.target.value)}
-            style={{
-              flex: 1,
-              padding: '10px',
-              border: '1px solid #ddd',
-              borderRadius: '4px',
-              fontSize: '1rem'
-            }}
-          />
-          <button
-            onClick={() => {
-              if (message.trim()) {
-                setConversation([...conversation, `You: ${message}`]);
-                setMessage('');
-              }
-            }}
-            style={{
-              padding: '10px 20px',
-              backgroundColor: '#0066ff',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              transition: 'all 0.3s ease',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              ':hover': {
-                backgroundColor: '#0052cc'
-              }
-            }}
-          >
-            <FiSend /> Send
-          </button>
-        </div>
-      </div>
-
-      {showCart && (
-        <div style={{
-          position: 'fixed',
-          right: '20px',
-          top: '80px',
-          backgroundColor: 'white',
-          border: '1px solid #ddd',
-          borderRadius: '8px',
-          padding: '20px',
-          zIndex: 1000,
-          boxShadow: '0 5px 20px rgba(0,0,0,0.1)',
-          width: '300px',
-          maxHeight: '80vh',
-          overflowY: 'auto'
-        }}>
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '15px'
-          }}>
-            <h3 style={{ color: '#0066ff' }}>Your Cart</h3>
-            <button 
-              onClick={() => setShowCart(false)}
-              style={{
-                backgroundColor: 'transparent',
-                border: 'none',
-                color: '#666',
-                cursor: 'pointer',
-                fontSize: '1.2rem'
-              }}
-            >
-              ×
-            </button>
-          </div>
-          
-          {cart.length === 0 ? (
-            <p style={{ color: '#666', textAlign: 'center' }}>No items in cart.</p>
-          ) : (
-            <>
-              <ul style={{ listStyle: 'none', padding: 0, marginBottom: '20px' }}>
-                {cart.map((item, idx) => (
-                  <li 
-                    key={idx}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '10px 0',
-                      borderBottom: '1px solid #eee'
-                    }}
-                  >
-                    <div>
-                      <p style={{ margin: 0, fontWeight: '500' }}>{item.name}</p>
-                      <p style={{
-                        margin: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        color: '#0066ff',
-                        fontSize: '0.9rem'
-                      }}>
-                        <FiDollarSign /> {item.price.toFixed(2)}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setCart(cart.filter((_, i) => i !== idx));
-                      }}
-                      style={{
-                        backgroundColor: 'transparent',
-                        border: 'none',
-                        color: '#f44336',
-                        cursor: 'pointer',
-                        fontSize: '1rem',
-                        padding: '5px'
-                      }}
-                    >
-                      <FiTrash2 />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginTop: '10px',
-                paddingTop: '10px',
-                borderTop: '1px solid #ddd'
-              }}>
-                <p style={{ fontWeight: 'bold', margin: 0 }}>Total:</p>
-                <p style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  fontWeight: 'bold',
-                  color: '#0066ff',
-                  margin: 0
-                }}>
-                  <FiDollarSign /> 
-                  {cart.reduce((sum, item) => sum + item.price, 0).toFixed(2)}
-                </p>
-              </div>
-              <button 
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  backgroundColor: '#4caf50',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  marginTop: '15px',
-                  transition: 'all 0.3s ease',
-                  ':hover': {
-                    backgroundColor: '#3d8b40'
-                  }
-                }}
-              >
-                Proceed to Checkout
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      {showCart && <CartDisplay />}
     </div>
   );
 };

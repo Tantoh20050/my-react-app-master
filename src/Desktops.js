@@ -1,8 +1,16 @@
 import React, { useState } from 'react';
-import { FiShoppingCart, FiStar } from 'react-icons/fi';
+import { FiShoppingCart, FiStar, FiCheck } from 'react-icons/fi';
 
-const Desktops = () => {
+// Currency formatter for Cameroon XAF
+const formatXAF = (usdAmount) => {
+  const xafAmount = Math.round(usdAmount * 600); // 1 USD ≈ 600 XAF
+  return `XAF ${xafAmount.toLocaleString('en-CM')}`;
+};
+
+const Desktops = ({ addToCart }) => {
   const [increasedRatings, setIncreasedRatings] = useState({});
+  const [addedItems, setAddedItems] = useState({});
+  const [showSuccess, setShowSuccess] = useState(null);
 
   const handleStarClick = (brandIndex, desktopId, currentRating) => {
     setIncreasedRatings(prev => {
@@ -12,6 +20,24 @@ const Desktops = () => {
         : Math.min((currentRating + 0.1), 5.0);
       return { ...prev, [key]: parseFloat(newRating.toFixed(1)) };
     });
+  };
+
+  const handleAddToCart = (desktop) => {
+    if (typeof addToCart !== 'function') {
+      console.error('addToCart function not provided');
+      return;
+    }
+
+    const cartItem = {
+      ...desktop,
+      quantity: 1,
+      addedAt: new Date().toISOString()
+    };
+
+    addToCart(cartItem);
+    setAddedItems(prev => ({ ...prev, [desktop.id]: true }));
+    setShowSuccess(desktop.id);
+    setTimeout(() => setShowSuccess(null), 2000);
   };
 
   const desktopBrands = [
@@ -88,7 +114,7 @@ const Desktops = () => {
       brand: 'HP',
       desktops: [
         {
-          id: 3,
+          id: 5,
           model: 'Pavilion Gaming Desktop',
           price: 999.99,
           image: 'https://i5.walmartimages.com/seo/HP-Desktop-Computer-Core-i5-13400-12GB-512GB-SSD-Black-M01-F3003W_9aeb0d55-ae93-492c-8a57-4c0a7c8c72cd.ac2089cb22ab1f6638f7901c9a468876.jpeg?odnHeight=768&odnWidth=768&odnBg=FFFFFF',
@@ -104,7 +130,7 @@ const Desktops = () => {
           rating: 4.4
         },
         {
-          id: 4,
+          id: 6,
           model: 'OMEN 30L Desktop',
           price: 1799.99,
           image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS551L_t2mpY0iNn2_ShWCUsSwg5MecHFWHsQ&s',
@@ -120,7 +146,7 @@ const Desktops = () => {
           rating: 4.8
         },
         {
-          id: 5,
+          id: 7,
           model: 'Elite Series Desktop',
           price: 1299.99,
           image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjgIsweuErdCaydyl9hkczCFaY5TwJUZdolQ&s',
@@ -136,7 +162,7 @@ const Desktops = () => {
           rating: 4.6
         },
         {
-          id: 6,
+          id: 8,
           model: 'ProDesk 600 G6',
           price: 899.99,
           image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIaSo0bnYK9mgv7Ifcd2eLburU1VmzWBe39w&s',
@@ -157,7 +183,7 @@ const Desktops = () => {
       brand: 'Apple',
       desktops: [
         {
-          id: 5,
+          id: 9,
           model: 'iMac 24"',
           price: 1499.99,
           image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8xwzUK7kVQkV-RXKJJzj5MPGjnIMl9rjbCQ&s',
@@ -173,7 +199,7 @@ const Desktops = () => {
           rating: 4.6
         },
         {
-          id: 6,
+          id: 10,
           model: 'Mac Pro',
           price: 5999.99,
           image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrYUHIl4PvYQZUpS5SNkTFsOWFnrrLZ5EWIA&s',
@@ -189,7 +215,7 @@ const Desktops = () => {
           rating: 4.8
         },
         {
-          id: 7,
+          id: 11,
           model: 'Mac mini',
           price: 699.99,
           image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkoaRw4aJNa8PC5w_RKHoHsuyyejlgTofBCg&s',
@@ -205,7 +231,7 @@ const Desktops = () => {
           rating: 4.5
         },
         {
-          id: 8,
+          id: 12,
           model: 'iMac Pro',
           price: 4999.99,
           image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvpouwZa7KKjciy7Baw8UmxPeOlX11SheBOQ&s',
@@ -265,6 +291,8 @@ const Desktops = () => {
             {brand.desktops.map((desktop) => {
               const ratingKey = `${brandIndex}-${desktop.id}`;
               const displayedRating = increasedRatings[ratingKey] || desktop.rating;
+              const isAdded = addedItems[desktop.id];
+              const isShowingSuccess = showSuccess === desktop.id;
               
               return (
                 <div key={desktop.id} style={{
@@ -273,7 +301,8 @@ const Desktops = () => {
                   borderRadius: '10px',
                   overflow: 'hidden',
                   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                  transition: 'transform 0.3s ease'
+                  transition: 'transform 0.3s ease',
+                  transform: isShowingSuccess ? 'scale(1.02)' : 'none'
                 }}>
                   <div style={{
                     position: 'relative',
@@ -329,7 +358,7 @@ const Desktops = () => {
                       fontWeight: 'bold',
                       color: '#2a6496',
                       marginBottom: '15px'
-                    }}>${desktop.price.toFixed(2)}</div>
+                    }}>{formatXAF(desktop.price)}</div>
                     
                     <div style={{
                       display: 'grid',
@@ -355,22 +384,50 @@ const Desktops = () => {
                       </div>
                     </div>
                     
-                    <button style={{
-                      width: '100%',
-                      padding: '12px',
-                      background: '#2a6496',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '5px',
-                      fontWeight: 'bold',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      transition: 'background 0.3s ease'
-                    }}>
-                      <FiShoppingCart style={{ marginRight: '8px' }} />
-                      Add to Cart
+                    <button 
+                      onClick={() => handleAddToCart(desktop)}
+                      disabled={isAdded}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        background: isAdded ? '#4CAF50' : '#2a6496',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '5px',
+                        fontWeight: 'bold',
+                        cursor: isAdded ? 'default' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'all 0.3s ease',
+                        position: 'relative'
+                      }}
+                    >
+                      {isAdded ? (
+                        <>
+                          <FiCheck style={{ marginRight: '8px' }} />
+                          Added to Cart
+                        </>
+                      ) : (
+                        <>
+                          <FiShoppingCart style={{ marginRight: '8px' }} />
+                          Add to Cart
+                        </>
+                      )}
+                      {isShowingSuccess && (
+                        <div style={{
+                          position: 'absolute',
+                          bottom: '-25px',
+                          left: 0,
+                          right: 0,
+                          textAlign: 'center',
+                          fontSize: '12px',
+                          color: '#4CAF50',
+                          animation: 'fadeIn 0.3s ease'
+                        }}>
+                          Added to cart!
+                        </div>
+                      )}
                     </button>
                   </div>
                 </div>

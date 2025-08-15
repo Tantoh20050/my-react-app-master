@@ -1,8 +1,16 @@
 import React, { useState } from 'react';
-import { FiShoppingCart, FiStar } from 'react-icons/fi';
+import { FiShoppingCart, FiStar, FiCheck } from 'react-icons/fi';
+
+// Currency formatter for Cameroon XAF
+const formatXAF = (usdAmount) => {
+  const xafAmount = Math.round(usdAmount * 600); // 1 USD ≈ 600 XAF
+  return `XAF ${xafAmount.toLocaleString('en-CM')}`;
+};
 
 const Laptops = ({ addToCart }) => {
   const [increasedRatings, setIncreasedRatings] = useState({});
+  const [addedItems, setAddedItems] = useState({});
+  const [showSuccess, setShowSuccess] = useState(null);
 
   const handleStarClick = (brandIndex, laptopId, currentRating) => {
     setIncreasedRatings(prev => {
@@ -12,6 +20,24 @@ const Laptops = ({ addToCart }) => {
         : Math.min((currentRating + 0.1), 5.0);
       return { ...prev, [key]: parseFloat(newRating.toFixed(1)) };
     });
+  };
+
+  const handleAddToCart = (laptop) => {
+    if (typeof addToCart !== 'function') {
+      console.error('addToCart function not provided');
+      return;
+    }
+
+    const cartItem = {
+      ...laptop,
+      quantity: 1,
+      addedAt: new Date().toISOString()
+    };
+
+    addToCart(cartItem);
+    setAddedItems(prev => ({ ...prev, [laptop.id]: true }));
+    setShowSuccess(laptop.id);
+    setTimeout(() => setShowSuccess(null), 2000);
   };
 
   const laptopBrands = [
@@ -289,6 +315,8 @@ const Laptops = ({ addToCart }) => {
             {brand.laptops.map((laptop) => {
               const ratingKey = `${brandIndex}-${laptop.id}`;
               const displayedRating = increasedRatings[ratingKey] || laptop.rating;
+              const isAdded = addedItems[laptop.id];
+              const isShowingSuccess = showSuccess === laptop.id;
               
               return (
                 <div key={laptop.id} style={{
@@ -297,7 +325,8 @@ const Laptops = ({ addToCart }) => {
                   borderRadius: '10px',
                   overflow: 'hidden',
                   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                  transition: 'transform 0.3s ease'
+                  transition: 'transform 0.3s ease',
+                  transform: isShowingSuccess ? 'scale(1.02)' : 'none'
                 }}>
                   <div style={{
                     position: 'relative',
@@ -353,7 +382,7 @@ const Laptops = ({ addToCart }) => {
                       fontWeight: 'bold',
                       color: '#2a6496',
                       marginBottom: '15px'
-                    }}>${laptop.price.toFixed(2)}</div>
+                    }}>{formatXAF(laptop.price)}</div>
                     
                     <div style={{
                       display: 'grid',
@@ -380,24 +409,49 @@ const Laptops = ({ addToCart }) => {
                     </div>
                     
                     <button 
-                      onClick={() => addToCart(laptop)}
+                      onClick={() => handleAddToCart(laptop)}
+                      disabled={isAdded}
                       style={{
                         width: '100%',
                         padding: '12px',
-                        background: '#2a6496',
+                        background: isAdded ? '#4CAF50' : '#2a6496',
                         color: 'white',
                         border: 'none',
                         borderRadius: '5px',
                         fontWeight: 'bold',
-                        cursor: 'pointer',
+                        cursor: isAdded ? 'default' : 'pointer',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        transition: 'background 0.3s ease'
+                        transition: 'all 0.3s ease',
+                        position: 'relative'
                       }}
                     >
-                      <FiShoppingCart style={{ marginRight: '8px' }} />
-                      Add to Cart
+                      {isAdded ? (
+                        <>
+                          <FiCheck style={{ marginRight: '8px' }} />
+                          Added to Cart
+                        </>
+                      ) : (
+                        <>
+                          <FiShoppingCart style={{ marginRight: '8px' }} />
+                          Add to Cart
+                        </>
+                      )}
+                      {isShowingSuccess && (
+                        <div style={{
+                          position: 'absolute',
+                          bottom: '-25px',
+                          left: 0,
+                          right: 0,
+                          textAlign: 'center',
+                          fontSize: '12px',
+                          color: '#4CAF50',
+                          animation: 'fadeIn 0.3s ease'
+                        }}>
+                          Added to cart!
+                        </div>
+                      )}
                     </button>
                   </div>
                 </div>
